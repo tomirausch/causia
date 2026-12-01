@@ -1,4 +1,4 @@
-export type Via = 'judicial' | 'extrajudicial'
+export type Tipo = 'judicial' | 'extrajudicial'
 export type Modalidad = 'proceso' | 'tramite'
 export type Estado = 'activo' | 'en_espera' | 'finalizado'
 export type Flujo = 'A' | 'B' | 'C'
@@ -16,7 +16,7 @@ export interface CaseFile {
   fuero: string
   juzgado: string
   modalidad: Modalidad
-  via: Via
+  tipo: Tipo
   subtipo: string
   etapa: number
   estado: Estado

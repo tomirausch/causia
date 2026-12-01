@@ -3,19 +3,19 @@ import { useStore } from '../store'
 import { Badge, Modal, Q, estadoBadge } from '../ui'
 import { etapasDe, plantillaDe, today, uid } from '../lib'
 import { go } from '../App'
-import type { CaseFile, Estado, Modalidad, Via } from '../types'
+import type { CaseFile, Estado, Modalidad, Tipo } from '../types'
 
 export default function Cases() {
   const { s, set } = useStore()
   const [q, setQ] = useState('')
   const [pf, setPf] = useState('')
   const [est, setEst] = useState<'' | Estado>('')
-  const [via, setVia] = useState('')
+  const [tipo, setTipo] = useState('')
   const [nuevo, setNuevo] = useState(false)
   const cl = (id: string) => s.clients.find(c => c.id === id)!.nombre
   const list = s.cases.filter(c => {
     const t = (c.caratula + c.expediente + cl(c.clientId) + c.id).toLowerCase()
-    return (!q || t.includes(q.toLowerCase())) && (!pf || c.portfolioId === pf) && (!est || c.estado === est) && (!via || c.via === via)
+    return (!q || t.includes(q.toLowerCase())) && (!pf || c.portfolioId === pf) && (!est || c.estado === est) && (!tipo || c.tipo === tipo)
       && (est || c.estado !== 'finalizado')
   })
   return (
@@ -26,19 +26,20 @@ export default function Cases() {
         <input placeholder="Buscar por carátula, cliente, expediente o ID" value={q} onChange={e => setQ(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
         <select value={pf} onChange={e => setPf(e.target.value)}><option value="">Todas las carteras</option>{s.portfolios.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
         <select value={est} onChange={e => setEst(e.target.value as Estado | '')}><option value="">Activos y en espera</option><option value="activo">Activo</option><option value="en_espera">En espera</option><option value="finalizado">Finalizado</option></select>
-        <select value={via} onChange={e => setVia(e.target.value)}><option value="">Judicial y extrajudicial</option><option value="judicial">Judicial</option><option value="extrajudicial">Extrajudicial</option></select>
+        <select value={tipo} onChange={e => setTipo(e.target.value)}><option value="">Judicial y extrajudicial</option><option value="judicial">Judicial</option><option value="extrajudicial">Extrajudicial</option></select>
       </div>
       <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
         <table>
-          <thead><tr><th>ID</th><th>Carátula</th><th>Cliente</th><th>Cartera</th><th>Vía / subtipo</th><th>Etapa</th><th>Estado</th></tr></thead>
+          <thead><tr><th>ID</th><th>Carátula</th><th>Cliente</th><th>Cartera</th><th>Tipo</th><th>Subtipo</th><th>Etapa</th><th>Estado</th></tr></thead>
           <tbody>
             {list.map(c => {
-              const e = etapasDe(c.via, c.subtipo, c.modalidad)
+              const e = etapasDe(c.tipo, c.subtipo, c.modalidad)
               return (
                 <tr key={c.id} className="click" onClick={() => go('caso/' + c.id)}>
                   <td>{c.id}</td><td>{c.caratula}{c.modalidad === 'tramite' && <> <Badge c="blue">Trámite puntual</Badge></>}</td>
                   <td>{cl(c.clientId)}</td><td>{s.portfolios.find(p => p.id === c.portfolioId)!.nombre}</td>
-                  <td>{c.via === 'judicial' ? 'Judicial' : 'Extrajudicial'} · {c.subtipo}</td>
+                  <td>{c.tipo === 'judicial' ? 'Judicial' : 'Extrajudicial'}</td>
+                  <td>{c.subtipo}</td>
                   <td>{e.length ? e[c.etapa] : '—'}</td><td>{estadoBadge(c.estado)}</td>
                 </tr>
               )
@@ -60,9 +61,9 @@ function NuevoCaso({ onClose, onCreate }: { onClose: () => void; onCreate: (c: C
   const { s } = useStore()
   const [clientId, setClientId] = useState(s.clients[0].id)
   const [caratula, setCaratula] = useState('')
-  const [via, setVia] = useState<Via>('judicial')
+  const [tipo, setTipo] = useState<Tipo>('judicial')
   const [modalidad, setModalidad] = useState<Modalidad>('proceso')
-  const subs = via === 'judicial' ? s.catalogs.subtiposJudicial : s.catalogs.subtiposExtrajudicial
+  const subs = tipo === 'judicial' ? s.catalogs.subtiposJudicial : s.catalogs.subtiposExtrajudicial
   const [subtipo, setSubtipo] = useState(subs[0])
   const [fuero, setFuero] = useState(s.catalogs.fueros[0])
   const [jur, setJur] = useState('Provincial')
@@ -74,7 +75,7 @@ function NuevoCaso({ onClose, onCreate }: { onClose: () => void; onCreate: (c: C
         <label className="f full">Cliente<select value={clientId} onChange={e => setClientId(e.target.value)}>{s.clients.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
         <label className="f full">Carátula<input value={caratula} placeholder="Actor c. Demandado s/ …" onChange={e => setCaratula(e.target.value)} /></label>
         <label className="f">Modalidad<select value={modalidad} onChange={e => setModalidad(e.target.value as Modalidad)}><option value="proceso">Proceso completo</option><option value="tramite">Trámite puntual</option></select></label>
-        <label className="f">Vía<select value={via} onChange={e => { const v = e.target.value as Via; setVia(v); setSubtipo((v === 'judicial' ? s.catalogs.subtiposJudicial : s.catalogs.subtiposExtrajudicial)[0]) }}><option value="judicial">Judicial</option><option value="extrajudicial">Extrajudicial</option></select></label>
+        <label className="f">Tipo<select value={tipo} onChange={e => { const v = e.target.value as Tipo; setTipo(v); setSubtipo((v === 'judicial' ? s.catalogs.subtiposJudicial : s.catalogs.subtiposExtrajudicial)[0]) }}><option value="judicial">Judicial</option><option value="extrajudicial">Extrajudicial</option></select></label>
         <label className="f">Subtipo<select value={subtipo} onChange={e => setSubtipo(e.target.value)}>{subs.map(x => <option key={x}>{x}</option>)}</select></label>
         <label className="f">Fuero<select value={fuero} onChange={e => setFuero(e.target.value)}>{s.catalogs.fueros.map(x => <option key={x}>{x}</option>)}</select></label>
         <label className="f">Jurisdicción<select value={jur} onChange={e => setJur(e.target.value)}><option>Provincial</option><option>Federal</option><option>Otra</option></select></label>
@@ -82,7 +83,7 @@ function NuevoCaso({ onClose, onCreate }: { onClose: () => void; onCreate: (c: C
       <div className="q">Se crea como <b>CASO-{String(n).padStart(3, '0')}</b> y se carga esta checklist (editable): {tareas.join(' · ')}</div>
       <button className="btn pri" disabled={!caratula.trim()} onClick={() => onCreate({
         id: `CASO-${String(n).padStart(3, '0')}`, clientId, portfolioId: s.clients.find(c => c.id === clientId)!.portfolioId,
-        caratula: caratula.trim(), jurisdiccion: jur, fuero, juzgado: '—', modalidad, via, subtipo, etapa: 0, estado: 'activo',
+        caratula: caratula.trim(), jurisdiccion: jur, fuero, juzgado: '—', modalidad, tipo, subtipo, etapa: 0, estado: 'activo',
         history: [{ fecha: today(), texto: 'Caso creado' }],
       }, tareas)}>Crear caso</button>
     </Modal>

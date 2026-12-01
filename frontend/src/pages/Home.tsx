@@ -15,7 +15,7 @@ export default function Home() {
   const hoy = pend.filter(d => d.fecha === t)
   const semana = pend.filter(d => diffDays(d.fecha, t) > 0 && diffDays(d.fecha, t) <= 7)
   const mes = pend.filter(d => diffDays(d.fecha, t) > 7 && diffDays(d.fecha, t) <= 30)
-  const evs = s.events.filter(e => ok(e.caseId) && diffDays(e.fecha, t) >= 0 && diffDays(e.fecha, t) <= 14).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
+  const evs = s.events.filter(e => ok(e.caseId) && diffDays(e.fecha, t) >= 0 && diffDays(e.fecha, t) <= 7).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
   const activos = s.cases.filter(c => c.estado === 'activo' && (!pf || c.portfolioId === pf)).length
 
   const cumplir = (id: string) => set(x => ({ ...x, deadlines: x.deadlines.map(d => (d.id === id ? { ...d, cumplido: true } : d)) }))
@@ -55,7 +55,7 @@ export default function Home() {
         </div>
         <div>
           <div className="card">
-            <h2>Audiencias y reuniones (14 días)</h2>
+            <h2>Audiencias y reuniones (7 días)</h2>
             {evs.length === 0 && <div className="empty">Sin audiencias próximas.</div>}
             {evs.map(e => (
               <div key={e.id} className="item link" onClick={() => go('caso/' + e.caseId)}>
